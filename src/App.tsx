@@ -1117,18 +1117,23 @@ export default function App() {
                                 )}
                             </section>
                             <div className="mb-5 mt-5 flex items-center justify-between max-tablet:mb-10">
-                                <Button
-                                    variant="outline"
-                                    disabled={session.current === 0}
-                                    onClick={() =>
-                                        updateSession((prev) => ({
-                                            ...prev,
-                                            current: prev.current - 1,
-                                        }))
-                                    }
-                                >
-                                    <ArrowLeft size={17} /> Zurück
-                                </Button>
+                                {session.current === 0 ? (
+                                    <Button variant="outline" onClick={backToSetup}>
+                                        <ArrowLeft size={17} /> Zur Übersicht
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            updateSession((prev) => ({
+                                                ...prev,
+                                                current: prev.current - 1,
+                                            }))
+                                        }
+                                    >
+                                        <ArrowLeft size={17} /> Zurück
+                                    </Button>
+                                )}
                                 <span className="type-caption text-pagination-ink">
                                     {session.current + 1} von {session.questions.length}
                                 </span>
