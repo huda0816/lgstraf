@@ -30,12 +30,13 @@ export function loadSheet(value: string): Promise<Question[]> {
       if (result.status !== 'ok' || !result.table) { reject(new Error(result.errors?.[0]?.detailed_message || 'Die Tabelle konnte nicht gelesen werden. Prüfe den Link und die Freigabe.')); return }
       const { cols, rows } = result.table
       const labels = cols.map(col => (col.label ?? '').trim().toLocaleLowerCase('de'))
-      const required = ['Frage', 'Antwort', 'Kapitel']
+      const required = ['Frage', 'Antwort']
       const missing = required.filter(name => !labels.includes(name.toLocaleLowerCase('de')))
       if (missing.length) { reject(new Error(`Folgende Pflichtspalten fehlen in der ersten Zeile: ${missing.join(', ')}.`)); return }
+      const hasChapterColumn = labels.includes('kapitel')
       const questions = rows.map(row => {
         const cells = Object.fromEntries(labels.map((label, index) => [label, row.c[index]]))
-        return { question: text(cells.frage), answer: text(cells.antwort), comment: text(cells.anmerkung), category: text(cells.kapitel) || 'Ohne Kapitel' }
+        return { question: text(cells.frage), answer: text(cells.antwort), comment: text(cells.anmerkung), category: hasChapterColumn ? text(cells.kapitel) || 'Sonstiges' : '' }
       }).filter(row => row.question && row.answer)
       if (!questions.length) { reject(new Error('Keine gültigen Fragen gefunden. Jede Frage benötigt eine Frage und eine Antwort.')); return }
       resolve(questions)
