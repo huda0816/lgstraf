@@ -16,7 +16,7 @@ Die Tabelle muss unter „Allgemeiner Zugriff“ für alle mit dem Link lesbar s
 
 ## Markierte Fragen
 
-Während einer Lerneinheit lassen sich Fragen mit „Merken“ markieren und wieder entmarkieren. Unter „Markierte Fragen“ kann anschließend ein Lernset aus allen aktuell markierten Fragen des Tabellenblatts gestartet werden. Die Markierungen werden unabhängig vom Sitzungsfortschritt pro Tabellenblatt im Local Storage gespeichert. Zum Erstellen des Sets muss das Tabellenblatt erneut geladen werden. Die Zuordnung erfolgt anhand von Fragetext und Kapitel; werden diese in der Tabelle geändert, muss die Frage erneut markiert werden. Gleiche Fragetexte im selben Kapitel teilen sich eine Markierung.
+Während einer Lerneinheit lassen sich Fragen mit „Markieren“ markieren und wieder entmarkieren. Unter „Markierte Fragen“ kann anschließend ein Lernset aus allen aktuell markierten Fragen des Tabellenblatts gestartet werden. Die Markierungen werden unabhängig vom Sitzungsfortschritt pro Tabellenblatt im Local Storage gespeichert. Zum Erstellen des Sets muss das Tabellenblatt erneut geladen werden. Die Zuordnung erfolgt anhand von Fragetext und Kapitel; werden diese in der Tabelle geändert, muss die Frage erneut markiert werden. Gleiche Fragetexte im selben Kapitel teilen sich eine Markierung.
 
 ## Optionales Gemini-Feedback
 
