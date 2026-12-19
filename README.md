@@ -8,9 +8,7 @@ Voraussetzung: Node.js und npm. Installiere die Abhängigkeiten mit `npm install
 
 ## GitHub Pages
 
-Das Repository `huda0816/lgstraf.github.io` wird als Projektseite voraussichtlich unter `https://huda0816.github.io/lgstraf.github.io/` veröffentlicht. In den Repository-Einstellungen unter **Settings → Pages → Build and deployment → Source** die Option **GitHub Actions** wählen. Änderungen auf dem Branch `main` werden anschließend automatisch gebaut und veröffentlicht; der Workflow lässt sich auch im Tab **Actions** manuell starten. Der Basispfad wird beim Deployment automatisch anhand der GitHub-Pages-Konfiguration gesetzt. Falls der Hauptbranch anders heißt, muss der Branch im Workflow entsprechend angepasst werden.
-
-Für `https://lgstraf.github.io/` wäre stattdessen ein Repository `lgstraf/lgstraf.github.io` unter dem GitHub-Konto oder der Organisation `lgstraf` erforderlich.
+Das Repository `huda0816/lgstraf` wird als Projektseite unter `https://huda0816.github.io/lgstraf/` veröffentlicht. In den Repository-Einstellungen unter **Settings → Pages → Build and deployment → Source** die Option **GitHub Actions** wählen. Änderungen auf dem Branch `main` werden anschließend automatisch gebaut und veröffentlicht; der Workflow lässt sich auch im Tab **Actions** manuell starten. Der Basispfad wird beim Deployment automatisch anhand der GitHub-Pages-Konfiguration gesetzt. Falls der Hauptbranch anders heißt, muss der Branch im Workflow entsprechend angepasst werden.
 
 Die Daten im Local Storage von `localhost` werden nicht auf die GitHub-Pages-Adresse übertragen. Google-Sheets-Zugriff und Gemini-Feedback nach der Veröffentlichung mit einer freigegebenen Tabelle und einem eigenen API-Key prüfen.
 
