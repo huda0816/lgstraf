@@ -1,0 +1,27 @@
+# Leistungsgruppe Strafrecht
+
+Eine React-Lernapp für öffentlich per Link freigegebene Google-Tabellen. Die erste Zeile des gewählten Tabellenblatts muss die Spalten **Frage**, **Antwort** und **Kapitel** enthalten; **Anmerkung** ist optional. Die Reihenfolge und Groß- und Kleinschreibung der Spaltennamen spielen keine Rolle. Jede verwendete Zeile benötigt eine Frage und eine Antwort. Öffne das gewünschte Tabellenblatt in Google Sheets und kopiere dessen URL einschließlich `gid`.
+
+## Start
+
+Voraussetzung: Node.js und npm. Installiere die Abhängigkeiten mit `npm install` und starte den Entwicklungsserver mit `npm run dev`. Die im Terminal angezeigte Adresse im Browser öffnen. Mit `npm run build` wird der Produktionsbuild erstellt.
+
+## GitHub Pages
+
+Das Repository `huda0816/lgstraf.github.io` wird als Projektseite voraussichtlich unter `https://huda0816.github.io/lgstraf.github.io/` veröffentlicht. In den Repository-Einstellungen unter **Settings → Pages → Build and deployment → Source** die Option **GitHub Actions** wählen. Änderungen auf dem Branch `main` werden anschließend automatisch gebaut und veröffentlicht; der Workflow lässt sich auch im Tab **Actions** manuell starten. Der Basispfad wird beim Deployment automatisch anhand der GitHub-Pages-Konfiguration gesetzt. Falls der Hauptbranch anders heißt, muss der Branch im Workflow entsprechend angepasst werden.
+
+Für `https://lgstraf.github.io/` wäre stattdessen ein Repository `lgstraf/lgstraf.github.io` unter dem GitHub-Konto oder der Organisation `lgstraf` erforderlich.
+
+Die Daten im Local Storage von `localhost` werden nicht auf die GitHub-Pages-Adresse übertragen. Google-Sheets-Zugriff und Gemini-Feedback nach der Veröffentlichung mit einer freigegebenen Tabelle und einem eigenen API-Key prüfen.
+
+Die Tabelle muss unter „Allgemeiner Zugriff“ für alle mit dem Link lesbar sein. Es findet keine Anmeldung statt. Google erhält beim Laden eine Anfrage des Browsers. Einstellungen, Fragen und Lernfortschritt werden im Local Storage des Browsers gespeichert; sie sind nicht geräteübergreifend und können beim Löschen der Browserdaten verloren gehen. Die App speichert keine Antworten in Google Sheets.
+
+## Markierte Fragen
+
+Während einer Lerneinheit lassen sich Fragen mit „Merken“ markieren und wieder entmarkieren. Unter „Markierte Fragen“ kann anschließend ein Lernset aus allen aktuell markierten Fragen des Tabellenblatts gestartet werden. Die Markierungen werden unabhängig vom Sitzungsfortschritt pro Tabellenblatt im Local Storage gespeichert. Zum Erstellen des Sets muss das Tabellenblatt erneut geladen werden. Die Zuordnung erfolgt anhand von Fragetext und Kapitel; werden diese in der Tabelle geändert, muss die Frage erneut markiert werden. Gleiche Fragetexte im selben Kapitel teilen sich eine Markierung.
+
+## Optionales Gemini-Feedback
+
+Gemini-Feedback kann in den Einstellungen aktiviert werden. Ein eigener Gemini-API-Key wird benötigt; er wird unverschlüsselt im Local Storage dieses Browsers gespeichert und kann in den Gemini-Einstellungen gelöscht werden. Nach einem Neuladen muss das Feedback erneut aktiviert werden. Beim Aufdecken einer nicht leeren schriftlichen Antwort werden die eigene Antwort, die Musterantwort und die Anmerkung direkt an Googles Gemini API gesendet. Je nach Google-Tarif können Kosten entstehen. Feedback wird zusammen mit dem Lernfortschritt lokal gespeichert und bei Änderungen der Antwort entfernt. KI-Feedback kann Fehler enthalten und sollte besonders bei rechtlichen Aussagen überprüft werden.
+
+Da die App ohne eigenen Server arbeitet, wird der Key im Browser verwendet und kann dort von Seitenskripten oder Browser-Erweiterungen ausgelesen werden. Verwende nur einen entsprechend eingeschränkten Key und keine vertraulichen Inhalte; Google empfiehlt für den produktiven Einsatz einen abgesicherten Backend-Proxy.
