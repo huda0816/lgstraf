@@ -13,8 +13,8 @@
 @media(max-width:600px){.brand{font-size:16px;letter-spacing:-.4px}.header-inner{gap:12px}}
 @media(max-width:480px){.header-note{display:none}}
 
-.flip-content .flip-answer{font-size:24px}
-@media(max-width:600px){.flip-content .flip-answer{font-size:21px}}
+.flip-content .flip-answer{font-family:'DM Sans',sans-serif;font-size:22px}
+@media(max-width:600px){.flip-content .flip-answer{font-size:19px}}
 
 .source-setting{margin-bottom:20px}.starred-summary{display:flex;align-items:flex-start;gap:12px;padding:15px;border:1px solid #e5ede3;border-radius:9px;background:#f8fbf7;color:#64866c}.starred-summary svg{flex:none}.starred-summary strong{display:block;font-size:12px}.starred-summary p{margin:5px 0 0;color:#8b9b8e;font-size:11px;line-height:1.5}.study-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.star-button{display:inline-flex;align-items:center;gap:6px;border:1px solid #e4eae2;border-radius:20px;background:#fff;padding:6px 11px;color:#829485;font-size:11px;font-weight:700}.star-button:hover{border-color:#b9cbb9}.star-button.is-starred{color:#aa824e;background:#fbf6ed;border-color:#ecdcc1}
 
