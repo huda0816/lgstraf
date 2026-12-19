@@ -46,10 +46,10 @@ type Session = {
     answers: AnswerState[];
 };
 type SavedSheet = { id: string; label: string; url: string }
-const SESSION_KEY = "lernraum.session.v1";
+const SESSION_KEY = "lernraum.session.v2";
 const URL_KEY = "lernraum.url";
-const SHEETS_KEY = "lernraum.sheets.v1";
-const STARRED_KEY = "lernraum.starred.v1";
+const SHEETS_KEY = "lernraum.sheets.v2";
+const STARRED_KEY = "lernraum.starred.v2";
 const GEMINI_KEY = "lernraum.gemini.key";
 const blankOptions: Options = {
     url: "",
@@ -1285,7 +1285,8 @@ export default function App() {
                             Das Google-Sheet muss freigegeben sein. Benötigte Spalten sind "Frage" und "Antwort". Optional "Kapitel" und "Anmerkung".
                         </p>
                         <div className={dialogActionsClass}>
-                            <Button
+                            {savedSheets.length > 0 && (
+                                <Button
                                 variant="outline"
                                 onClick={() => {
                                     if (savedSheets.length) setAddingSheet(false);
@@ -1293,6 +1294,7 @@ export default function App() {
                             >
                                 Abbrechen
                             </Button>
+                            )}
                             <Button onClick={saveSheet}>
                                 Sheet speichern <Check size={17} />
                             </Button>
