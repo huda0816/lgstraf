@@ -51,6 +51,7 @@ type PendingSheetUpdate = { hash: string; questions: Question[]; options: Option
 const SESSION_KEY = "lernraum.session.v2";
 const URL_KEY = "lernraum.url";
 const SHEETS_KEY = "lernraum.sheets.v2";
+const LAST_SELECTED_SHEET_KEY = "lernraum.last-selected-sheet.v1";
 const SHEET_CACHE_KEY = "lernraum.sheet-cache.v2";
 const STARRED_KEY = "lernraum.starred.v2";
 const GEMINI_KEY = "lernraum.gemini.key";
@@ -134,6 +135,11 @@ function getSavedSheets(): SavedSheet[] {
     }
     return [];
 }
+function getLastSelectedSheet(): SavedSheet | null {
+    const sheets = getSavedSheets();
+    const lastId = readStorage(LAST_SELECTED_SHEET_KEY);
+    return sheets.find((sheet) => sheet.id === lastId) ?? sheets[0] ?? null;
+}
 function readStarred(): Record<string, string[]> {
     try {
         const data: unknown = JSON.parse(readStorage(STARRED_KEY) || "{}");
@@ -195,8 +201,9 @@ function shuffled<T>(items: T[]) {
 export default function App() {
     const [saved] = useState(getSession);
     const [savedSheets, setSavedSheets] = useState(getSavedSheets);
+    const [initialSheet] = useState(getLastSelectedSheet);
     const [selectedSheetId, setSelectedSheetId] = useState(
-        () => getSavedSheets()[0]?.id || "",
+        () => initialSheet?.id || "",
     );
     const [addingSheet, setAddingSheet] = useState(
         () => getSavedSheets().length === 0,
@@ -209,7 +216,7 @@ export default function App() {
     const [resumeOpen, setResumeOpen] = useState(Boolean(saved));
     const [options, setOptions] = useState<Options>(() => ({
         ...blankOptions,
-        url: getSavedSheets()[0]?.url || "",
+        url: initialSheet?.url || "",
     }));
     const [session, setSession] = useState<Session | null>(null);
     const [questions, setQuestions] = useState<Question[]>([]);
@@ -339,6 +346,7 @@ export default function App() {
         const selected = savedSheets.find((sheet) => sheet.id === id);
         if (!selected) return;
         setSelectedSheetId(id);
+        if (!writeStorage(LAST_SELECTED_SHEET_KEY, id)) setStorageError(true);
         setAddingSheet(false);
         updateOptions({ url: selected.url, categories: [], count: "all" });
         setQuestions([]);
@@ -360,6 +368,7 @@ export default function App() {
             }
             setSavedSheets(next);
             setSelectedSheetId(id);
+            if (!writeStorage(LAST_SELECTED_SHEET_KEY, id)) setStorageError(true);
             if (sheet.url !== options.url) {
                 setQuestions([]);
                 setError("");
