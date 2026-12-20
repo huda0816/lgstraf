@@ -46,9 +46,12 @@ type Session = {
     answers: AnswerState[];
 };
 type SavedSheet = { id: string; label: string; url: string }
+type SheetCache = { hash: string; questions: Question[]; checkedAt: number };
+type PendingSheetUpdate = { hash: string; questions: Question[]; options: Options; changedStarCount: number };
 const SESSION_KEY = "lernraum.session.v2";
 const URL_KEY = "lernraum.url";
 const SHEETS_KEY = "lernraum.sheets.v2";
+const SHEET_CACHE_KEY = "lernraum.sheet-cache.v1";
 const STARRED_KEY = "lernraum.starred.v2";
 const GEMINI_KEY = "lernraum.gemini.key";
 const blankOptions: Options = {
@@ -82,6 +85,26 @@ function writeStorage(key: string, value: string) {
     } catch {
         return false;
     }
+}
+function readSheetCache(key: string): SheetCache | null {
+    try {
+        const all = JSON.parse(readStorage(SHEET_CACHE_KEY) || "{}");
+        const cache = all?.[key];
+        if (cache && typeof cache.hash === "string" && Array.isArray(cache.questions)) return cache as SheetCache;
+    } catch { /* Invalid cache is ignored and fetched again. */ }
+    return null;
+}
+function saveSheetCache(key: string, cache: SheetCache) {
+    try {
+        const all = JSON.parse(readStorage(SHEET_CACHE_KEY) || "{}");
+        all[key] = cache;
+        return writeStorage(SHEET_CACHE_KEY, JSON.stringify(all));
+    } catch { return false; }
+}
+async function hashQuestions(questions: Question[]) {
+    const bytes = new TextEncoder().encode(JSON.stringify(questions));
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 function getSavedSheets(): SavedSheet[] {
     try {
@@ -192,6 +215,9 @@ export default function App() {
     const [questions, setQuestions] = useState<Question[]>([]);
     const [starred, setStarred] = useState(readStarred);
     const [loading, setLoading] = useState(false);
+    const [syncingSheet, setSyncingSheet] = useState(false);
+    const [syncError, setSyncError] = useState("");
+    const [pendingSheetUpdate, setPendingSheetUpdate] = useState<PendingSheetUpdate | null>(null);
     const [error, setError] = useState("");
     const [storageError, setStorageError] = useState(false);
     const [categoryOpen, setCategoryOpen] = useState(false);
@@ -227,38 +253,56 @@ export default function App() {
     }, []);
 
     useEffect(() => {
-        if (session || resumeOpen || !options.url.trim()) {
+        if (session || resumeOpen || addingSheet || !options.url.trim()) {
             setLoading(false);
+            setSyncingSheet(false);
             return;
         }
+        const key = sheetKey(options.url);
+        const cached = key ? readSheetCache(key) : null;
+        if (cached) {
+            setQuestions(cached.questions);
+        } else {
+            setQuestions([]);
+        }
         const request = ++requestId.current;
-        setQuestions([]);
         setError("");
-        setLoading(true);
+        setSyncError("");
+        setSyncingSheet(true);
+        setLoading(!cached);
         const timer = window.setTimeout(() => {
             loadSheet(options.url)
-                .then((data) => {
-                    if (request === requestId.current) {
+                .then(async (data) => {
+                    if (request !== requestId.current) return;
+                    const hash = await hashQuestions(data);
+                    if (request !== requestId.current) return;
+                    if (key && cached && cached.hash !== hash) {
+                        const oldStarKeys = starred[key] ?? [];
+                        const freshQuestionKeys = new Set(data.map(questionKey));
+                        const changedStarCount = oldStarKeys.filter(starKey => !freshQuestionKeys.has(starKey)).length;
+                        setPendingSheetUpdate({ hash, questions: data, options, changedStarCount });
+                    } else {
+                        if (key && !saveSheetCache(key, { hash, questions: data, checkedAt: Date.now() })) setStorageError(true);
                         setQuestions(data);
-                        setLoading(false);
                     }
+                    setLoading(false);
+                    setSyncingSheet(false);
                 })
                 .catch((err: unknown) => {
                     if (request === requestId.current) {
-                        setError(
-                            err instanceof Error
-                                ? err.message
-                                : "Die Tabelle konnte nicht geladen werden.",
-                        );
+                        const message = err instanceof Error ? err.message : "Die Tabelle konnte nicht synchronisiert werden.";
+                        if (!cached) setError(message);
+                        else setSyncError(message);
                         setLoading(false);
+                        setSyncingSheet(false);
                     }
                 });
-        }, 600);
+        }, cached ? 0 : 600);
         return () => {
             window.clearTimeout(timer);
             requestId.current++;
         };
-    }, [options.url, session, resumeOpen]);
+    }, [options.url, session, resumeOpen, addingSheet]);
 
     useEffect(() => {
         if (session && !writeStorage(SESSION_KEY, JSON.stringify(session)))
@@ -350,21 +394,27 @@ export default function App() {
                         : current.count,
         }));
     }
-    function start() {
-        if (!availableQuestions.length) return;
-        const ordered =
-            options.order === "random"
-                ? shuffled(availableQuestions)
-                : [...availableQuestions];
+    function startWithQuestions(questionSet: Question[], startOptions: Options) {
+        const key = sheetKey(startOptions.url);
+        const startStarred = startOptions.source === "starred";
+        const startCategories = questionSet.filter(
+            (question) => startOptions.categories !== null &&
+                (startOptions.categories.length === 0 || startOptions.categories.includes(question.category)),
+        );
+        const startAvailable = startStarred
+            ? questionSet.filter((question) => key && (starred[key] ?? []).includes(questionKey(question)))
+            : startCategories;
+        if (!startAvailable.length) return false;
+        const ordered = startOptions.order === "random" ? shuffled(startAvailable) : [...startAvailable];
         const count =
-            useStarred || options.count === "all"
+            startStarred || startOptions.count === "all"
                 ? ordered.length
-                : Number(options.count);
-        if (!Number.isInteger(count) || count < 1 || count > ordered.length) return;
+                : Number(startOptions.count);
+        if (!Number.isInteger(count) || count < 1 || count > ordered.length) return false;
         const chosen = ordered.slice(0, count);
         setSession({
             version: 1,
-            options,
+            options: startOptions,
             questions: chosen,
             current: 0,
             answers: chosen.map(() => ({
@@ -373,7 +423,47 @@ export default function App() {
                 flipped: false,
             })),
         });
-        writeStorage(URL_KEY, options.url);
+        writeStorage(URL_KEY, startOptions.url);
+        return true;
+    }
+    function start() {
+        if (!availableQuestions.length || syncingSheet || pendingSheetUpdate) return;
+        startWithQuestions(questions, options);
+    }
+    function useUpdatedQuestions() {
+        if (!pendingSheetUpdate) return;
+        const key = sheetKey(pendingSheetUpdate.options.url);
+        if (key && !saveSheetCache(key, { hash: pendingSheetUpdate.hash, questions: pendingSheetUpdate.questions, checkedAt: Date.now() })) setStorageError(true);
+        if (key && pendingSheetUpdate.changedStarCount) {
+            const freshKeys = new Set(pendingSheetUpdate.questions.map(questionKey));
+            const nextStarred = { ...starred, [key]: (starred[key] ?? []).filter(starKey => freshKeys.has(starKey)) };
+            setStarred(nextStarred);
+            if (!writeStorage(STARRED_KEY, JSON.stringify(nextStarred))) setStorageError(true);
+        }
+        const updatedCategories = [...new Set(pendingSheetUpdate.questions.map(question => question.category).filter(Boolean))];
+        const oldCategories = pendingSheetUpdate.options.categories;
+        const nextCategories = oldCategories === null || oldCategories.length === 0
+            ? oldCategories
+            : oldCategories.filter(category => updatedCategories.includes(category));
+        const filteredCount = pendingSheetUpdate.questions.filter(question =>
+            nextCategories !== null && (nextCategories.length === 0 || nextCategories.includes(question.category)),
+        ).length;
+        setQuestions(pendingSheetUpdate.questions);
+        setOptions(previous => ({
+            ...previous,
+            categories: nextCategories,
+            count: previous.count === "all" ? "all" : Math.min(Number(previous.count) || filteredCount, filteredCount).toString(),
+        }));
+        setError("");
+        if (pendingSheetUpdate.options.source === "starred" && filteredCount === 0) {
+            setSyncError("Nach dem Update sind keine markierten Fragen mehr vorhanden. Markiere im aktualisierten Sheet neue Fragen.");
+        } else {
+            setSyncError("");
+        }
+        setPendingSheetUpdate(null);
+    }
+    function keepCachedQuestions() {
+        setPendingSheetUpdate(null);
     }
     function updateSession(update: (previous: Session) => Session) {
         setSession((previous) => (previous ? update(previous) : previous));
@@ -870,13 +960,14 @@ export default function App() {
                                         className="mt-6.75 h-12 w-full"
                                         onClick={start}
                                         disabled={
-                                            loading ||
+                                            loading || syncingSheet || !!pendingSheetUpdate ||
                                             !availableQuestions.length ||
                                             (!useStarred && countInvalid)
                                         }
                                     >
-                                        Lerneinheit starten <ArrowRight size={18} />
+                                        {syncingSheet ? <><LoaderCircle className="animate-spin" size={17} /> Prüfe Aktualisierungen…</> : <>Lerneinheit starten <ArrowRight size={18} /></>}
                                     </Button>
+                                    {syncError && <p className="mt-2 text-center type-caption text-error-ink" role="alert">{syncError}</p>}
                                     <p className="mb-0 mt-3 text-center type-overline text-save-hint">
                                         Dein Fortschritt wird automatisch auf diesem Gerät
                                         gespeichert.
@@ -1193,9 +1284,10 @@ export default function App() {
                             <h2>Datenschutzerklärung</h2>
                             <p>
                                 <strong>Lokale Speicherung:</strong> Die App speichert die
-                                Tabellen-URL, ausgewählte Fragen und Einstellungen,
-                                Lernfortschritt, Antworten, Markierungen und gegebenenfalls
-                                Gemini-AI-Feedback im Local Storage deines Browsers. Ein
+                                Tabellen-URLs, zwischengespeicherte Sheet-Fragensets samt
+                                SHA-256-Inhaltshash, ausgewählte
+                                Fragen und Einstellungen, Lernfortschritt, Antworten,
+                                Markierungen und gegebenenfalls Gemini-AI-Feedback im Local Storage deines Browsers. Ein
                                 eingegebener Gemini-API-Key wird dort unverschlüsselt
                                 gespeichert. Du kannst den Key in den Gemini-Einstellungen und
                                 alle gespeicherten App-Daten über die Website-Daten deines
@@ -1228,6 +1320,28 @@ export default function App() {
                     </div>
                 </details>
             </aside>
+            <Dialog
+                open={Boolean(pendingSheetUpdate)}
+                onOpenChange={(open) => {
+                    if (!open) keepCachedQuestions();
+                }}
+            >
+                <DialogPortal>
+                    <DialogOverlay />
+                    <DialogContent>
+                        <div className={dialogIconClass}><LoaderCircle size={22} /></div>
+                        <DialogTitle>Aktualisierung verfügbar</DialogTitle>
+                        <DialogDescription>
+                            Seit dem letzten Laden wurden Fragen im Google-Sheet geändert. Möchtest du die lokale Kopie jetzt aktualisieren?
+                            {pendingSheetUpdate?.changedStarCount ? pendingSheetUpdate.changedStarCount === 1 ? " Eine markierte Frage passt möglicherweise nicht mehr und wird aus der Merkliste entfernt." : ` ${pendingSheetUpdate.changedStarCount} markierte Fragen passen möglicherweise nicht mehr und werden aus der Merkliste entfernt.` : " Markierungen unveränderter Fragen bleiben erhalten."}
+                        </DialogDescription>
+                        <div className={dialogActionsClass}>
+                            <Button variant="outline" onClick={keepCachedQuestions}>Später aktualisieren</Button>
+                            <Button onClick={useUpdatedQuestions}>Jetzt aktualisieren <ArrowRight size={16} /></Button>
+                        </div>
+                    </DialogContent>
+                </DialogPortal>
+            </Dialog>
             <Dialog
                 open={addingSheet}
                 onOpenChange={(open) => {
